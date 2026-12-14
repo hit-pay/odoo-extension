@@ -8,8 +8,8 @@
         <field name="arch" type="xml">
             <group name="provider_credentials" position="inside">
                 <group invisible="code != 'hitpay'">
-                    <field name="hitpay_api_key" string="API Key" required="code == 'hitpay' and state != 'disabled'" />
-                    <field name="hitpay_api_salt" string="Salt" required="code == 'hitpay' and state != 'disabled'" password="True"/>
+                    <field name="hitpay_api_key" string="API Key" required="code == 'hitpay' and is_live" />
+                    <field name="hitpay_api_salt" string="Salt" required="code == 'hitpay' and is_live" password="True"/>
                 </group>
             </group>
         </field>
