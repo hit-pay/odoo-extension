@@ -5,7 +5,7 @@ import pprint
 
 from werkzeug import urls
 
-from odoo import _, models, fields
+from odoo import _, api, models, fields
 from odoo.exceptions import ValidationError
 
 from odoo.addons.payment import utils as payment_utils
@@ -88,30 +88,15 @@ class PaymentTransaction(models.Model):
             'channel': 'api_odoo'
         }
 
-    def _search_by_reference(self, provider_code, payment_data):
-        """ Override of `payment` to find the transaction based on hitpay data.
-
-        :param str provider_code: The code of the provider that handled the transaction
-        :param dict payment_data: The normalized payment data sent by the provider
-        :return: The transaction if found
-        :rtype: payment.transaction
-        :raise: ValidationError if the data match no transaction
-        """
-        
-        tx = super()._search_by_reference(provider_code, payment_data)
-        if provider_code != 'hitpay' or len(tx) == 1:
-            return tx
-
-        reference = payment_data.get('reference_number')
-        if not reference:
-            raise ValidationError("Hitpay: Received data with missing reference.")
-
-        tx = self.search([('reference', '=', reference), ('provider_code', '=', 'hitpay')])
-        if not tx:
-            raise ValidationError(
-                "Hitpay: No transaction found matching reference "+ reference
-            )
-        return tx
+    @api.model
+    def _extract_reference(self, provider_code, payment_data):
+        """Extract the transaction reference from HitPay notification data."""
+        if provider_code == 'hitpay':
+            reference = payment_data.get('reference_number')
+            if not reference:
+                raise ValidationError("Hitpay: Received data with missing reference.")
+            return reference
+        return super()._extract_reference(provider_code, payment_data)
 
     def _apply_updates(self, payment_data):
         """Override of `payment` to update the transaction based on the payment data."""
@@ -194,12 +179,11 @@ class PaymentTransaction(models.Model):
         message += "Created At: "+ self.hitpay_refund_createdat
 
         self._set_done()
-        self.env.ref('payment.cron_post_process_payment_tx')._trigger()
+        self._try_post_process()
         
-        pos_order = self.pos_order_id
-        pos_order_id = pos_order.id
-        
-        if (pos_order_id > 0):
+        # POS adds pos_order_id when the optional POS integration is installed.
+        if 'pos_order_id' in self._fields and self.pos_order_id:
+            pos_order_id = self.pos_order_id.id
             accountPayment = self.env["account.payment"].search([('pos_order_id', '=', pos_order_id)], limit=1)
             if (accountPayment):
                 dataUpdate = {

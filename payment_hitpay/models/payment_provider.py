@@ -36,8 +36,7 @@ class Paymentprovider(models.Model):
         groups='base.group_system')
 
     def _getApiURL(self):
-        ctx_key = self.state
-        ctx_value = 'https://api.sandbox.hit-pay.com/v1' if ctx_key == 'test' else 'https://api.hit-pay.com/v1'
+        ctx_value = 'https://api.hit-pay.com/v1' if self.is_live else 'https://api.sandbox.hit-pay.com/v1'
 
         return ctx_value
 

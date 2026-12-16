@@ -52,7 +52,8 @@ class HitpayController(http.Controller):
 
             self._verify_notification_signature(data, tx_sudo)
 
-            tx_sudo._process('hitpay', data)
+            # Odoo 20 records provider notifications and processes them through its payment cron.
+            tx_sudo._record(data)
 
         except ValidationError:  # Acknowledge the notification to avoid getting spammed.
             _logger.exception("Unable to handle the Hitpay  notification data; skipping to acknowledge")
