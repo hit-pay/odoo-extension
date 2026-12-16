@@ -33,37 +33,35 @@ class PaymentTransaction(models.Model):
         if self.provider_code != const.PROVIDER_CODE:
             return res
             
-        try:
-            # Initiate the payment and retrieve the payment link data.
-            payload = self._prepare_recurring_billing_payload()
-            
-            payment_response = self.provider_id._hitpay_make_request(
-                "/recurring-billing",
-                payload=payload,
+        # Initiate the payment and retrieve the payment link data.
+        # HitPayAPIError is a ValidationError and is left to propagate so that
+        # its status code and response data are preserved for callers.
+        payload = self._prepare_recurring_billing_payload()
+
+        payment_response = self.provider_id._hitpay_make_request(
+            "/recurring-billing",
+            payload=payload,
+        )
+
+        if (
+            not isinstance(payment_response, dict)
+            or not payment_response.get("id")
+            or not payment_response.get("url")
+        ):
+            raise ValidationError(
+                _(
+                    "HitPay API response is missing required "
+                    "'id' or 'url' fields."
+                )
             )
 
-            if (
-                not isinstance(payment_response, dict)
-                or not payment_response.get("id")
-                or not payment_response.get("url")
-            ):
-                raise ValidationError(
-                    _(
-                        "HitPay API response is missing required "
-                        "'id' or 'url' fields."
-                    )
-                )
+        self.write({
+            "hitpay_recurring_billing_id": payment_response["id"],
+        })
 
-            self.write({
-                "hitpay_recurring_billing_id": payment_response["id"],
-            })
-
-            return {
-                "api_url": payment_response["url"],
-            }
-        
-        except HitPayAPIError as error:
-            raise ValidationError(str(error)) from None
+        return {
+            "api_url": payment_response["url"],
+        }
 
     def _prepare_recurring_billing_payload(self):
         """ Create the payload for the preference request based on the transaction values.
