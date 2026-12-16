@@ -189,7 +189,7 @@ class HitpayPosClient():
 
         # The cashier waits on this call, so give up sooner than the other calls.
         try:
-            res = requests.post(url, data=payload, headers=headers, timeout=5)
+            res = requests.post(url, data=payload, headers=headers, timeout=3)
         except requests.exceptions.RequestException as err:
             return self.errorHandler.handleError('cancelReader', err)
 
