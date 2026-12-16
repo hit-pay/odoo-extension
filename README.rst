@@ -10,6 +10,8 @@ Supported Odoo Versions
 +-------------+------------------+------------------+------------------------------------+
 | Odoo Version| payment_hitpay   | pos_hitpay       | payment_hitpay_subscription        |
 +=============+==================+==================+====================================+
+| 20.0        | Yes              | No               | No                                |
++-------------+------------------+------------------+------------------------------------+
 | 19.0        | Yes              | Yes              | Yes                                |
 +-------------+------------------+------------------+------------------------------------+
 | 18.0        | Yes              | Yes              | No                                 |
@@ -30,7 +32,7 @@ Installation
 
       git clone https://github.com/hit-pay/odoo-extension.git
       cd odoo-extension
-      git checkout 19.0  # Replace with your Odoo version (15.0, 16.0, 17.0, 18.0, 19.0)
+      git checkout 20.0  # Replace with your Odoo version (15.0, 16.0, 17.0, 18.0, 19.0, 20.0)
 
 2. Copy the module(s) to your Odoo addons directory:
 
@@ -88,7 +90,7 @@ using saved customer payment methods.
 Requirements
 ============
 
-- Odoo 15.0, 16.0, 17.0, 18.0 or 19.0
+- Odoo 15.0, 16.0, 17.0, 18.0, 19.0 or 20.0
 - HitPay merchant account (`Sign up here <https://www.hitpayapp.com>`_)
 - API credentials from HitPay Dashboard
 
