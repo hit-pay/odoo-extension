@@ -85,20 +85,21 @@ class PosPaymentMethod(models.Model):
         # the reader first or it keeps asking the customer to tap their card.
         # If the reader can't be stopped, keep the payment request so a tap
         # that still goes through is recorded against it.
+        reader = { 'success': True }
         if payment_method.pos_hitpay_terminal_identifier:
             reader = self.hitpayPosClient.cancelReader(
                 self.hitpayPosClient,
                 payment_method
             )
             if not reader.get('success'):
-                return { 'response': reader }
+                return { 'response': reader, 'reader': reader }
 
         invoice = self.hitpayPosClient.deletePaymentRequest(
             self.hitpayPosClient,
             payment_method,
             data['hitpay_invoice_id']
         )
-        return { 'response': invoice }
+        return { 'response': invoice, 'reader': reader }
 
     @api.model
     def request_payment(self, second, data):

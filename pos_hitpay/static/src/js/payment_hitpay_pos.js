@@ -129,10 +129,12 @@ export class PaymentPosHitpay extends PaymentInterface {
             .catch(this._handle_odoo_connection_failure_delete.bind(this))
             .then(function (result) {
                 const invoice = result.response
+                const readerCancelled = Boolean(result.reader?.success)
 
-                if (!invoice.success) {
-                  // Keep polling: the payment may have completed just before
-                  // the cancel, and the next poll marks the line as done.
+                if (!readerCancelled || !invoice.success) {
+                  // Keep polling: the terminal may still be active, or the
+                  // payment may have completed just before the cancel, and
+                  // the next poll marks the line as done.
                   self._show_error(String(invoice.error?.message || invoice.error || invoice.message || _t('Could not cancel the payment. Please try again.')))
                   return Promise.resolve(false);
                 }
