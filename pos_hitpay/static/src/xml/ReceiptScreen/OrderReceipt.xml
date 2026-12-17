@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="HitpayDetails" owl="1">
+        <div t-if="line.hitpay_payment_id">
+            <span class="pos-receipt-left-align">Payment ID</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_payment_id"/></span>
+        </div>
+        <div t-if="line.hitpay_payment_request_id">
+            <span class="pos-receipt-left-align">Payment Request ID</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_payment_request_id"/></span>
+        </div>
+        <div t-if="line.hitpay_payment_status">
+            <span class="pos-receipt-left-align">Payment Status</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_payment_status"/></span>
+        </div>
+        <div t-if="line.hitpay_payment_amount">
+            <span class="pos-receipt-left-align">Payment Amount</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_payment_amount"/></span>
+        </div>
+        <div t-if="line.hitpay_payment_currency">
+            <span class="pos-receipt-left-align">Payment Currency</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_payment_currency"/></span>
+        </div>
+        <div t-if="line.hitpay_refund_id">
+            <span class="pos-receipt-left-align">Hitpay Refunded ID</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_refund_id"/></span>
+        </div>
+        <div t-if="line.hitpay_refund_amount">
+            <span class="pos-receipt-left-align">Hitpay Refunded Amount</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_refund_amount"/></span>
+        </div>
+        <div t-if="line.hitpay_refund_currency">
+            <span class="pos-receipt-left-align">Hitpay Refunded Currency</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_refund_currency"/></span>
+        </div>
+    </t>
+
+    <t t-name="HitpayRefundDetails" owl="1">
+         <div t-if="line.hitpay_refund_id">
+            <span class="pos-receipt-left-align">Refunded ID</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_refund_id"/></span>
+        </div>
+        <div t-if="line.hitpay_refund_amount">
+            <span class="pos-receipt-left-align">Refunded Amount</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_refund_amount"/></span>
+        </div>
+        <div t-if="line.hitpay_refund_currency">
+            <span class="pos-receipt-left-align">Refunded Currency</span>
+            <span class="pos-receipt-right-align"><t t-out="line.hitpay_refund_currency"/></span>
+        </div>
+     </t>
+
+    <t t-name="OrderReceipt" t-inherit="point_of_sale.OrderReceipt" t-inherit-mode="extension" owl="1">
+        <xpath expr="//div[hasclass('before-footer')]" position="after">
+            <t t-foreach="paymentLines" t-as="line" t-key="line.cid">
+                <t t-if="line.hitpay_payment_id">
+                    <div style="width:100%;border-bottom:1px dotted;"/>
+                    <div style="text-align:center;">Hitpay</div>
+                    <t t-call="HitpayDetails"/>
+                    <div style="width:100%;border-bottom:1px dotted;"/>
+                </t>
+                <t t-if="line.hitpay_refund_id">
+                    <div style="width:100%;border-bottom:1px dotted;"/>
+                    <div style="text-align:center;">Hitpay</div>
+                    <t t-call="HitpayRefundDetails"/>
+                    <div style="width:100%;border-bottom:1px dotted;"/>
+                </t>
+            </t>
+        </xpath>
+    </t>
+</templates>

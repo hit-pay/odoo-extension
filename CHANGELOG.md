@@ -4,7 +4,10 @@ All notable changes to the HitPay Odoo Payment Gateway modules.
 
 ## Odoo 20.0 - 2026
 
-### payment_hitpay v20.0.0.1
+### pos_hitpay v20.0.1.0 - Dec 17, 2026
+- Initial release for Odoo 20.0
+
+### payment_hitpay v20.0.1.0 - Dec 15, 2026
 - Initial release for Odoo 20.0
 
 ## Odoo 19.0
