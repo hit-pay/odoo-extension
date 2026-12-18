@@ -6,15 +6,15 @@ import pprint
 import json
 import requests
 from datetime import datetime
+from urllib.parse import quote
 
 from werkzeug import urls
 
 from odoo.http import request
 from odoo import models, fields
-from . import error_handler
+from ..utils import error_handler
+from ..constants import POS_HITPAY_NOTIFICATION_URL
 from odoo.exceptions import UserError
-
-from odoo.addons.pos_hitpay.controllers.main import PosHitpayController
 
 _logger = logging.getLogger(__name__)
 
@@ -68,12 +68,11 @@ class HitpayPosClient():
         
         base_url = payment_method.get_base_url()
         return_url = urls.url_join(
-            base_url, f'{PosHitpayController._notification_url}'
+            base_url, POS_HITPAY_NOTIFICATION_URL
         )
         webhook_url = urls.url_join(
-            base_url, f'{PosHitpayController._notification_url}'
+            base_url, POS_HITPAY_NOTIFICATION_URL
         )
-
         method = 'POST'
         
         endpoint = ''
@@ -133,7 +132,7 @@ class HitpayPosClient():
         
         endpoint = '/payment-requests/'
         
-        url = self.getApiURL(payment_method)+endpoint+payment_request_id
+        url = self.getApiURL(payment_method) + endpoint + quote(str(payment_request_id), safe="")
   
         try:
             res = requests.get(url, headers=headers, timeout=10)
@@ -153,7 +152,7 @@ class HitpayPosClient():
        
         endpoint = '/payment-requests/'
         
-        url = self.getApiURL(payment_method)+endpoint+payment_request_id
+        url = self.getApiURL(payment_method) + endpoint + quote(str(payment_request_id), safe="")
 
         _logger.info(
             "DeletePaymentRequest URL for %s :",
@@ -203,12 +202,14 @@ class HitpayPosClient():
 
         return {'success': True}
 
-    def refundPayment(self, payment_method, payload):
+    def refundPayment(self, payment_method, payload, idempotency_key=None):
         headers = {
             'Content-Type': 'application/x-www-form-urlencoded',
             'X-Requested-With': 'XMLHttpRequest',
             'X-BUSINESS-API-KEY': payment_method.pos_hitpay_api_key,
         }
+        if idempotency_key:
+            headers['Idempotency-Key'] = idempotency_key
         
         endpoint = '/refund'
         
@@ -219,7 +220,11 @@ class HitpayPosClient():
         except requests.exceptions.RequestException as err:
             raise UserError('Refund Failed. %s' % err)
 
-        response = json.loads(res.text)
+        try:
+            response = res.json()
+        except ValueError:
+            response = {'message': res.text or 'HitPay returned an invalid response.'}
+        response['_http_status'] = res.status_code
 
         return response
         

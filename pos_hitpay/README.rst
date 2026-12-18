@@ -24,8 +24,10 @@ Then, you can choose  one of these instructions:
 * Or restart Odoo server with *sudo systemctl restart odoo* on Linux or by restarting Windows Odoo service.
   Odoo will update the applications list on startup.
 *  Then browse to "Applications" tab and click on "Update applications list".
-.. image:: images/1-App-Menu-Selection.png
-.. image:: images/2-Click-Update-App-List.png
+
+  .. image:: images/1-App-Menu-Selection.png
+
+  .. image:: images/2-Click-Update-App-List.png
 
 In your Odoo administrator interface, browse to "Applications" tab, delete "Applications" filter from
 search field and search for "hitpay" keyword. Click "Activate" (or "Upgrade") button of the "HitPay Payment Gateway POS" module.
@@ -36,34 +38,51 @@ Configuration
 =============
 
 * Go to "Point of Sale Admin" tab
-.. image:: images/4-POS-Menu-Selection.png
+
+  .. image:: images/4-POS-Menu-Selection.png
+
 * In "Configuration" section, click "Payment Methods" menu
-.. image:: images/5-Navigate-To-Payment-Providers.png
+
+  .. image:: images/5-Navigate-To-Payment-Providers.png
+
 * Click New button to add the HitPay POS as the payment method
-.. image:: images/6-Select-HitPay-Payment-Gateway.png
+
+  .. image:: images/6-Select-HitPay-Payment-Gateway.png
+
 * Enter title for the Payment option, Payment Journal as Bank and must select Integration as the Terminal and Integrate with as 'HitPay Payment Gateway' and enter credentials for HitPay Payment Gateway Payment Terminal
-.. image:: images/7-Configure-Credentials.png
+
+  .. image:: images/7-Configure-Credentials.png
+
 * And navigate to Settings page
-.. image:: images/7-Navigate-To-POS-Settings-1.png
+
+  .. image:: images/7-Navigate-To-POS-Settings-1.png
+
 * And in the settings page, click the Point of Sale settings
-.. image:: images/7-Navigate-To-POS-Settings-2.png
+
+  .. image:: images/7-Navigate-To-POS-Settings-2.png
+
 * And in the Point of Sale settings page, add 'HitPay Payment Gateway POS' as the available payment methods to POS Checkout
-.. image:: images/8-Configure-Optional-Title-And-Icons.png
+
+  .. image:: images/8-Configure-Optional-Title-And-Icons.png
 
   
 Checkout
 =============
 * Go to "Point of Sale Admin" tab and click New Session
-.. image:: images/4-POS-Menu-Selection.png
-.. image:: images/8-Start-Session.png
-.. image:: images/9-Frontend-Opening-Session.png
-.. image:: images/9-Frontend-Checkout-Page-Choose-Hitpay.png
+
+  .. image:: images/4-POS-Menu-Selection.png
+
+  .. image:: images/8-Start-Session.png
+
+  .. image:: images/9-Frontend-Opening-Session.png
+
+  .. image:: images/9-Frontend-Checkout-Page-Choose-Hitpay.png
 
 Payment Confirmation
 --------------------
 .. image:: images/10-Frontend-Payment-Confirmation.png
 
-POs Order
+POS Orders
 ===========
 Navigate to POS Orders => Orders
 
@@ -72,25 +91,37 @@ Navigate to POS Orders => Orders
 Payment Transaction Details
 ===========================
 * Navigate to the Point of Sale and click on the Orders => Payments
-* Select the HitPay Payment Terminal Gateway tab view the list of payments made via this terminal and click to view the detailed payment details and hitpay transaction details.
+* Select the HitPay Payment Terminal Gateway tab to view the list of payments made via this terminal and click to view the detailed payment details and HitPay transaction details.
 
-.. image:: images/13-Payment-Transaction-Details.png
+  .. image:: images/13-Payment-Transaction-Details.png
 
 
 Refunds
 ===========================
 * To do the refund in the Odoo 20, you have to open the register where you ordered the products.
 * Click Action button and select the Refund option and select the order to refund. If more than quantity ordered, you need to select the quantity. 
-* Click the Refund button and click the Payment button, and select the 'Hitpay' payment method to refund if payment was succesful before.
+* Click the Refund button and click the Payment button, and select the 'HitPay' payment method to refund if payment was successful before.
 * You can see the below screens for how to make refund.
-.. image:: images/16-Frontend-Checkout-Refund-Selection.png
-.. image:: images/16-2-Frontend-Checkout-Refund-Select-Order.png
-.. image:: images/16-Frontend-Checkout-Refund-Successful.png
-.. image:: images/16-Backend-Refund-Payment-Details.png
+
+  .. image:: images/16-Frontend-Checkout-Refund-Selection.png
+
+  .. image:: images/16-2-Frontend-Checkout-Refund-Select-Order.png
+
+  .. image:: images/16-Frontend-Checkout-Refund-Successful.png
+
+  .. image:: images/16-Backend-Refund-Payment-Details.png
 
 
 Change Log
 ==========
+
+20.0.1.2
+--------------------
+* Dec 19, 2026
+* Added secure HitPay webhook validation and payment status recovery after POS disconnection.<br/>
+* Improved refund handling with transaction selection, refund limits, and idempotent requests.<br/>
+* Fixed POS payment cancellation, status polling, and receipt display issues.<br/>
+* Hardened request URL handling and error reporting.
 
 20.0.1.0
 --------------------
