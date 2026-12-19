@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="pos_payment_method_view_form_inherit_pos_hitpay" model="ir.ui.view">
+      <field name="name">pos.payment.method.form.inherit.pos_hitpay</field>
+      <field name="model">pos.payment.method</field>
+      <field name="inherit_id" ref="point_of_sale.pos_payment_method_view_form"/>
+      <field name="arch" type="xml">
+          <xpath expr="//field[@name='payment_provider']" position="after">
+                <field name="pos_hitpay_api_key"
+                    invisible="payment_provider != 'hitpay'"
+                    required="payment_provider == 'hitpay'"
+                />
+				<field name="pos_hitpay_api_salt" 
+                    invisible="payment_provider != 'hitpay'"
+                    required="payment_provider == 'hitpay'"
+                />
+                <field name="pos_hitpay_test_mode" 
+                    invisible="payment_provider != 'hitpay'"
+                />
+				<field name="pos_hitpay_terminal_identifier" 
+                    invisible="payment_provider != 'hitpay'"
+                />
+          </xpath>
+      </field>
+    </record>
+</odoo>
