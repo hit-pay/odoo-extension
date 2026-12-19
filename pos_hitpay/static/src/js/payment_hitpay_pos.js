@@ -178,10 +178,11 @@ export class PaymentPosHitpay extends PaymentInterface {
     }
 
     async sendPaymentCancel(line) {
-        const invoiceId = line.uiState.hitpayInvoiceId;
+        const invoiceId = line.uiState.hitpayInvoiceId || line.hitpay_payment_request_id;
         if (!invoiceId) {
             return true;
         }
+        line.uiState.hitpayInvoiceId = invoiceId;
         try {
             const result = await this.callPaymentMethod("delete_payment", [this.payment_method_id.id, {
                 hitpay_invoice_id: invoiceId,

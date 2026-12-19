@@ -197,4 +197,6 @@ class PosPaymentMethod(models.Model):
                     "reader": reader,
                 }
         invoice = HitpayPosClient().deletePaymentRequest(method, payment_request.payment_request_id)
+        if isinstance(invoice, dict) and invoice.get("success") is True:
+            payment_request.write({"status": "canceled"})
         return {"response": invoice, "reader": reader}
