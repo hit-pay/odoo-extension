@@ -182,6 +182,17 @@ class PosPaymentMethod(models.Model):
         if not payment_request:
             raise UserError(_("HitPay payment request was not found for this POS."))
 
+        if payment_request.status == "completed":
+            return {
+                "response": {
+                    "success": False,
+                    "message": _("A completed HitPay payment cannot be canceled."),
+                },
+                "reader": {"success": True},
+            }
+        if payment_request.status != "pending":
+            return {"response": {"success": True}, "reader": {"success": True}}
+
         reader = {"success": True}
         if method.pos_hitpay_terminal_identifier and method.pos_hitpay_terminal_identifier.strip():
             reader = HitpayPosClient().cancelReader(method)
@@ -198,5 +209,19 @@ class PosPaymentMethod(models.Model):
                 }
         invoice = HitpayPosClient().deletePaymentRequest(method, payment_request.payment_request_id)
         if isinstance(invoice, dict) and invoice.get("success") is True:
-            payment_request.write({"status": "canceled"})
+            self.env.cr.execute(
+                "SELECT id FROM pos_hitpay_request WHERE id = %s FOR UPDATE",
+                [payment_request.id],
+            )
+            payment_request.invalidate_recordset(["status"])
+            if payment_request.status == "pending":
+                payment_request.write({"status": "canceled"})
+            elif payment_request.status == "completed":
+                return {
+                    "response": {
+                        "success": False,
+                        "message": _("The HitPay payment completed while cancellation was in progress."),
+                    },
+                    "reader": reader,
+                }
         return {"response": invoice, "reader": reader}
