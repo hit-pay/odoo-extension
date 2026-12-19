@@ -223,7 +223,18 @@ class HitpayPosClient():
         try:
             response = res.json()
         except ValueError:
-            response = {'message': res.text or 'HitPay returned an invalid response.'}
+            _logger.warning(
+                "HitPay refund returned a non-JSON response (HTTP %s): %s",
+                res.status_code,
+                res.text[:1000],
+            )
+            response = {'message': 'HitPay returned an invalid response.'}
+        if not isinstance(response, dict):
+            _logger.warning(
+                "HitPay refund returned a non-object JSON response (HTTP %s).",
+                res.status_code,
+            )
+            response = {'message': 'HitPay returned an invalid response.'}
         response['_http_status'] = res.status_code
 
         return response

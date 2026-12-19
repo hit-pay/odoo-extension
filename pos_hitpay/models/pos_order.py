@@ -15,7 +15,7 @@ class HitpayPosRefund(models.Model):
     _order = "id desc"
 
     payment_id = fields.Many2one("pos.payment", required=True, ondelete="restrict", index=True)
-    request_uuid = fields.Char(required=True, index=True)
+    request_uuid = fields.Char(required=True)
     amount = fields.Monetary(required=True, currency_field="currency_id")
     currency_id = fields.Many2one(related="payment_id.currency_id", store=True)
     status = fields.Selection(
@@ -128,6 +128,7 @@ class PosOrder(models.Model):
             returned_amount = None
         if (
             not result.get("id")
+            or result.get("status") != "succeeded"
             or result.get("payment_id") != payment.hitpay_payment_id
             or returned_amount is None
             or currency.compare_amounts(returned_amount, amount)

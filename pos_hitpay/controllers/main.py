@@ -33,7 +33,10 @@ class PosHitpayController(http.Controller):
         ], limit=1)
         if not payment_request:
             _logger.warning("HitPay callback for unknown payment request %s", payment_request_id)
-            return request.make_response("Ok", headers=[("Content-Type", "text/plain")])
+            # The callback can arrive before request_payment commits the row
+            # created after the HitPay API call. Ask HitPay to retry instead
+            # of acknowledging and losing this notification.
+            return request.make_response("Retry", status=503, headers=[("Content-Type", "text/plain")])
 
         self._verify_notification_signature(data, payment_request)
         if payment_request.status == "completed":
@@ -60,7 +63,7 @@ class PosHitpayController(http.Controller):
             payment_request.payment_request_id,
         )
         reconciled = not invoice.get("error") and request.env["pos.payment.method"]._reconcile_hitpay_invoice(payment_request, invoice)
-        if not reconciled or payment_request.status != "completed":
+        if not reconciled or payment_request.status == "pending":
             _logger.warning("Could not reconcile HitPay payment request %s", payment_request_id)
             return request.make_response("Retry", status=503)
 
@@ -82,6 +85,8 @@ class PosHitpayController(http.Controller):
             signing_string.encode("utf-8"),
             hashlib.sha256,
         ).hexdigest()
-        if not hmac.compare_digest(received_signature, expected_signature):
+        if not hmac.compare_digest(
+            received_signature.encode("utf-8"), expected_signature.encode("utf-8")
+        ):
             _logger.warning("HitPay callback has an invalid HMAC.")
             raise Forbidden()

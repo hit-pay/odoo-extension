@@ -118,9 +118,9 @@ Change Log
 20.0.1.2
 --------------------
 * Dec 19, 2026
-* Added secure HitPay webhook validation and payment status recovery after POS disconnection.<br/>
-* Improved refund handling with transaction selection, refund limits, and idempotent requests.<br/>
-* Fixed POS payment cancellation, status polling, and receipt display issues.<br/>
+* Added secure HitPay webhook validation and payment status recovery after POS disconnection.
+* Improved refund handling with transaction selection, refund limits, and idempotent requests.
+* Fixed POS payment cancellation, status polling, and receipt display issues.
 * Hardened request URL handling and error reporting.
 
 20.0.1.0

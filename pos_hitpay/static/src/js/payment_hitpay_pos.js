@@ -5,6 +5,26 @@ import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { registry } from "@web/core/registry";
 import { PaymentInterface } from "@point_of_sale/app/utils/payment/payment_interface";
 
+function createRequestUuid() {
+    const cryptoApi = globalThis.crypto;
+    if (typeof cryptoApi?.randomUUID === "function") {
+        return cryptoApi.randomUUID();
+    }
+
+    const bytes = new Uint8Array(16);
+    if (typeof cryptoApi?.getRandomValues === "function") {
+        cryptoApi.getRandomValues(bytes);
+    } else {
+        for (let index = 0; index < bytes.length; index++) {
+            bytes[index] = Math.floor(Math.random() * 256);
+        }
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export class PaymentPosHitpay extends PaymentInterface {
     async sendPaymentRequest(line) {
         const order = this.pos.getOrder();
@@ -50,7 +70,7 @@ export class PaymentPosHitpay extends PaymentInterface {
                     amount: line.amount,
                     payment_method_id: this.payment_method_id.id,
                     pos_config_id: this.pos.config.id,
-                    request_uuid: line.uiState.hitpayRefundRequestId ||= crypto.randomUUID(),
+                    request_uuid: line.uiState.hitpayRefundRequestId ||= createRequestUuid(),
                 }]);
                 if (result.status !== "success") {
                     // A confirmed gateway rejection can be retried as a new attempt.
@@ -143,7 +163,9 @@ export class PaymentPosHitpay extends PaymentInterface {
                     line.setPaymentStatus("done");
                     return true;
                 }
-                if (["failed", "canceled", "cancelled"].includes(invoice.status)) {
+                if (["failed", "canceled", "cancelled", "expired"].includes(invoice.status)) {
+                    line.uiState.hitpayInvoiceId = null;
+                    line.hitpay_payment_request_id = null;
                     line.setPaymentStatus("retry");
                     return false;
                 }
@@ -171,6 +193,7 @@ export class PaymentPosHitpay extends PaymentInterface {
                 return false;
             }
             line.uiState.hitpayInvoiceId = null;
+            line.hitpay_payment_request_id = null;
             return true;
         } catch (error) {
             this._showError(error.message || _t("Could not cancel the HitPay payment."));

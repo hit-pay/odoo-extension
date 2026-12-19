@@ -59,13 +59,17 @@ class PosPaymentMethod(models.Model):
     def _check_pos_hitpay_terminal_identifier(self):
         for method in self:
             if method.pos_hitpay_terminal_identifier and method.pos_hitpay_terminal_identifier.strip():
-                duplicate = self.search([
+                terminal_id = method.pos_hitpay_terminal_identifier.strip()
+                duplicates = self.search([
                     ("id", "!=", method.id),
-                    ("pos_hitpay_terminal_identifier", "=", method.pos_hitpay_terminal_identifier),
                     ("payment_provider", "=", "hitpay"),
-                ], limit=1)
+                ])
+                duplicate = duplicates.filtered(
+                    lambda candidate: (candidate.pos_hitpay_terminal_identifier or "").strip()
+                    == terminal_id
+                )[:1]
                 if duplicate:
-                    raise ValidationError(_("Terminal %s is already used on payment method %s.") % (method.pos_hitpay_terminal_identifier, duplicate.display_name))
+                    raise ValidationError(_("Terminal %s is already used on payment method %s.") % (terminal_id, duplicate.display_name))
 
     def _is_write_forbidden(self, fields):
         return super()._is_write_forbidden(fields - {"pos_hitpay_latest_response"})
@@ -169,6 +173,15 @@ class PosPaymentMethod(models.Model):
     @api.model
     def delete_payment(self, payment_method_id, data):
         method = self._hitpay_method(payment_method_id, data.get("pos_config_id"))
+        payment_request_id = data.get("hitpay_invoice_id")
+        payment_request = self.env["pos.hitpay.request"].sudo().search([
+            ("payment_request_id", "=", payment_request_id),
+            ("payment_method_id", "=", method.id),
+            ("config_id", "=", int(data["pos_config_id"])),
+        ], limit=1)
+        if not payment_request:
+            raise UserError(_("HitPay payment request was not found for this POS."))
+
         reader = {"success": True}
         if method.pos_hitpay_terminal_identifier and method.pos_hitpay_terminal_identifier.strip():
             reader = HitpayPosClient().cancelReader(method)
@@ -183,5 +196,5 @@ class PosPaymentMethod(models.Model):
                     "response": {"success": False, "message": message},
                     "reader": reader,
                 }
-        invoice = HitpayPosClient().deletePaymentRequest(method, data["hitpay_invoice_id"])
+        invoice = HitpayPosClient().deletePaymentRequest(method, payment_request.payment_request_id)
         return {"response": invoice, "reader": reader}
