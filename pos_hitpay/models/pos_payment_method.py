@@ -183,6 +183,8 @@ class PosPaymentMethod(models.Model):
             raise UserError(_("HitPay payment request was not found for this POS."))
 
         if payment_request.status == "completed":
+            # A completed charge must not be canceled, and cancelReader targets
+            # the terminal rather than a specific payment request.
             return {
                 "response": {
                     "success": False,
@@ -190,8 +192,6 @@ class PosPaymentMethod(models.Model):
                 },
                 "reader": {"success": True},
             }
-        if payment_request.status != "pending":
-            return {"response": {"success": True}, "reader": {"success": True}}
 
         reader = {"success": True}
         if method.pos_hitpay_terminal_identifier and method.pos_hitpay_terminal_identifier.strip():
@@ -207,6 +207,9 @@ class PosPaymentMethod(models.Model):
                     "response": {"success": False, "message": message},
                     "reader": reader,
                 }
+        if payment_request.status != "pending":
+            return {"response": {"success": True}, "reader": reader}
+
         invoice = HitpayPosClient().deletePaymentRequest(method, payment_request.payment_request_id)
         if isinstance(invoice, dict) and invoice.get("success") is True:
             self.env.cr.execute(
