@@ -10,6 +10,10 @@
                 <group invisible="code != 'hitpay_subscription'">
                     <field name="hitpay_subscription_api_key" string="API Key" required="code == 'hitpay_subscription' and state != 'disabled'" />
                     <field name="hitpay_subscription_api_salt" string="Salt" required="code == 'hitpay_subscription' and state != 'disabled'" password="True"/>
+                    <field name="hitpay_webhook_event_salt" string="Webhook Salt" groups="base.group_system" password="True" invisible="state == 'disabled'" help="The per-webhook salt shown in the HitPay dashboard under Developers &gt; Webhook Endpoints for the &quot;Odoo Subscription&quot; endpoint (not the API key salt); required to verify incoming webhooks."/>
+                    <div colspan="2" class="alert alert-warning" role="alert" groups="base.group_system" invisible="state == 'disabled' or hitpay_webhook_event_salt">
+                        Copy the Webhook Salt from the HitPay dashboard into this field so incoming webhooks can be verified.
+                    </div>
 										<field name="hitpay_debug_logging" string="API Logging"	invisible="code != 'hitpay_subscription' or state == 'disabled'" />
                 </group>
             </group>

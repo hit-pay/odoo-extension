@@ -259,12 +259,23 @@ Configuration
 
 3. Enter your HitPay API credentials.
 
-4. Publish the payment provider.
+4. Set the provider state to **Test Mode** or **Enabled** and save. Odoo
+   automatically registers the webhook in HitPay.
 
-5. Enable the recurring payment methods supported by your HitPay
+5. In the HitPay dashboard, go to **Developers > Webhook Endpoints** and
+   open the **Odoo Subscription** endpoint. Copy its salt (the per-webhook
+   salt, not the API key salt) into **Webhook Salt** in Odoo and save.
+
+6. Publish the payment provider.
+
+7. Enable the recurring payment methods supported by your HitPay
    account.
 
-6. Select an Accounting Journal.
+8. Select an Accounting Journal.
+
+Until **Webhook Salt** is set, Odoo rejects HitPay webhooks. Re-enter it
+if the webhook is re-created after an API key or environment change, or
+after disabling and re-enabling the provider.
 
 The module automatically manages the webhook throughout the payment
 provider lifecycle, including creation, updates, environment changes,

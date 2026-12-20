@@ -96,7 +96,7 @@ class PaymentProvider(models.Model):
         )
         
     def _create_webhook(self):
-        """Create the HitPay webhook and persist its ID and salt."""
+        """Create the HitPay webhook and persist its ID (and salt, if returned)."""
         self.ensure_one()
 
         event = self._hitpay_make_request(
@@ -112,20 +112,14 @@ class PaymentProvider(models.Model):
             )
 
         webhook_id = event.get("id")
-        webhook_salt = event.get("salt")
 
-        if not webhook_id or not webhook_salt:
+        if not webhook_id:
             raise ValidationError(
-                _(
-                    "HitPay webhook creation did not return "
-                    "the webhook ID and salt."
-                )
+                _("HitPay webhook creation did not return the webhook ID.")
             )
 
-        self._write_webhook_credentials(
-            webhook_id,
-            webhook_salt,
-        )
+        # HitPay documents no salt in this response; merchants supply it from the dashboard.
+        self._write_webhook_credentials(webhook_id, event.get("salt"))
 
         return event
         
@@ -200,20 +194,13 @@ class PaymentProvider(models.Model):
             )
 
         if not self.hitpay_webhook_event_salt:
-            try:
-                self._delete_remote_webhook(
-                    api_url=self._get_api_url(),
-                    api_key=self.hitpay_subscription_api_key,
-                    webhook_id=webhook_id,
-                )
-
-            except HitPayAPIError as error:
-                if error.status_code != 404:
-                    raise
-
-            self._clear_webhook_credentials()
-
-            return self._replace_webhooks_for_url()
+            _logger.warning(
+                "HitPay webhook salt is not configured for provider %s. "
+                "Copy it from the HitPay dashboard (Developers > Webhook Endpoints) "
+                "into the provider's Webhook Salt field. "
+                "Webhook events are rejected until then.",
+                self.id,
+            )
 
         webhook_url = self._get_webhook_url()
 
