@@ -44,6 +44,16 @@ class PaymentProvider(models.Model):
         copy=False,
         groups='base.group_system',
     )
+
+    hitpay_pending_webhook_deletions = fields.Json(
+        string="HitPay Pending Webhook Deletions",
+        copy=False,
+        groups='base.group_system',
+        help=(
+            "Previous HitPay webhooks that could not be deleted yet. "
+            "Retried on the next webhook synchronization."
+        ),
+    )
     
     hitpay_debug_logging = fields.Boolean(
         string="API Logging",
@@ -271,6 +281,74 @@ class PaymentProvider(models.Model):
             api_key=api_key,
         )
     
+    def _queue_webhook_deletion(self, *, api_url, api_key, webhook_id):
+        """Persist a previous webhook for a later cleanup attempt."""
+        self.ensure_one()
+
+        pending = list(self.hitpay_pending_webhook_deletions or [])
+        target = {
+            "api_url": api_url,
+            "api_key": api_key,
+            "webhook_id": webhook_id,
+        }
+        if target not in pending:
+            pending.append(target)
+            super(PaymentProvider, self).write({
+                "hitpay_pending_webhook_deletions": pending,
+            })
+
+    def _delete_previous_webhook(self, *, api_url, api_key, webhook_id):
+        """Delete a previous webhook, queuing failures for a later sync."""
+        self.ensure_one()
+
+        try:
+            self._delete_remote_webhook(
+                api_url=api_url,
+                api_key=api_key,
+                webhook_id=webhook_id,
+            )
+        except HitPayAPIError as error:
+            if error.status_code != 404:
+                _logger.warning(
+                    "Failed to delete previous HitPay webhook event. "
+                    "Endpoint: %s. Status: %s.",
+                    self._sanitize_hitpay_endpoint(
+                        f"/webhook-events/{webhook_id}"
+                    ),
+                    error.status_code,
+                )
+                self._queue_webhook_deletion(
+                    api_url=api_url,
+                    api_key=api_key,
+                    webhook_id=webhook_id,
+                )
+
+    def _retry_pending_webhook_deletions(self):
+        """Retry previous webhook deletions using their original credentials."""
+        self.ensure_one()
+
+        pending = list(self.hitpay_pending_webhook_deletions or [])
+        remaining = []
+        for target in pending:
+            try:
+                self._delete_remote_webhook(**target)
+            except HitPayAPIError as error:
+                if error.status_code != 404:
+                    remaining.append(target)
+                    _logger.warning(
+                        "Failed to delete previous HitPay webhook event. "
+                        "Endpoint: %s. Status: %s.",
+                        self._sanitize_hitpay_endpoint(
+                            f"/webhook-events/{target['webhook_id']}"
+                        ),
+                        error.status_code,
+                    )
+
+        if remaining != pending:
+            super(PaymentProvider, self).write({
+                "hitpay_pending_webhook_deletions": remaining or False,
+            })
+
     def _ensure_webhook_event(self):
         """Synchronize the provider webhook with HitPay."""
         self.ensure_one()
@@ -289,6 +367,8 @@ class PaymentProvider(models.Model):
         before deleting the previous remote webhook. This prevents an Odoo
         transaction rollback from restoring provider configuration that points
         to a webhook that was already deleted remotely.
+        Previous webhooks that cannot be deleted are queued and retried on later
+        synchronizations.
         """
         old_values = {
             provider.id: {
@@ -309,6 +389,7 @@ class PaymentProvider(models.Model):
             lambda p: p.code == const.PROVIDER_CODE
         ):
             old = old_values[provider.id]
+            provider._retry_pending_webhook_deletions()
 
             credentials_changed = (
                 old["api_key"]
@@ -332,22 +413,11 @@ class PaymentProvider(models.Model):
             # local webhook credentials.
             if became_disabled:
                 if old["webhook_id"] and old["api_key"]:
-                    try:
-                        provider._delete_remote_webhook(
-                            api_url=old["api_url"],
-                            api_key=old["api_key"],
-                            webhook_id=old["webhook_id"],
-                        )
-                    except HitPayAPIError as error:
-                        if error.status_code != 404:
-                            _logger.warning(
-                                "Failed to delete previous HitPay webhook event. "
-                                "Endpoint: %s. Status: %s.",
-                                provider._sanitize_hitpay_endpoint(
-                                    f"/webhook-events/{old['webhook_id']}"
-                                ),
-                                error.status_code,
-                            )
+                    provider._delete_previous_webhook(
+                        api_url=old["api_url"],
+                        api_key=old["api_key"],
+                        webhook_id=old["webhook_id"],
+                    )
 
                 provider._clear_webhook_credentials()
                 continue
@@ -372,22 +442,11 @@ class PaymentProvider(models.Model):
                 # The replacement webhook now exists. Delete the previous remote
                 # webhook using the previous credentials/environment.
                 if old["webhook_id"] and old["api_key"]:
-                    try:
-                        provider._delete_remote_webhook(
-                            api_url=old["api_url"],
-                            api_key=old["api_key"],
-                            webhook_id=old["webhook_id"],
-                        )
-                    except HitPayAPIError as error:
-                        if error.status_code != 404:
-                            _logger.warning(
-                                "Failed to delete previous HitPay webhook event. "
-                                "Endpoint: %s. Status: %s.",
-                                provider._sanitize_hitpay_endpoint(
-                                    f"/webhook-events/{old['webhook_id']}"
-                                ),
-                                error.status_code,
-                            )
+                    provider._delete_previous_webhook(
+                        api_url=old["api_url"],
+                        api_key=old["api_key"],
+                        webhook_id=old["webhook_id"],
+                    )
 
                 continue
 
@@ -423,20 +482,20 @@ class PaymentProvider(models.Model):
         
     def unlink(self):
         """Delete managed HitPay webhooks after removing provider records."""
-        webhook_data = [
-            {
-                "api_url": provider._get_api_url(),
-                "api_key": provider.hitpay_subscription_api_key,
-                "webhook_id": provider.hitpay_webhook_event_id,
-            }
-            for provider in self.filtered(
-                lambda p: (
-                    p.code == const.PROVIDER_CODE
-                    and p.hitpay_webhook_event_id
-                    and p.hitpay_subscription_api_key
-                )
-            )
-        ]
+        webhook_data = []
+        for provider in self.filtered(
+            lambda p: p.code == const.PROVIDER_CODE
+        ):
+            if (
+                provider.hitpay_webhook_event_id
+                and provider.hitpay_subscription_api_key
+            ):
+                webhook_data.append({
+                    "api_url": provider._get_api_url(),
+                    "api_key": provider.hitpay_subscription_api_key,
+                    "webhook_id": provider.hitpay_webhook_event_id,
+                })
+            webhook_data.extend(provider.hitpay_pending_webhook_deletions or [])
 
         # Delete the provider records first.
         #
