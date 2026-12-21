@@ -75,8 +75,9 @@ Install from Odoo Apps
 
    .. code:: text
 
-   [ODOO_ROOT]/custom_addons/ /var/lib/odoo/addons/<version>/
-   /opt/odoo/custom_addons/
+      [ODOO_ROOT]/custom_addons/
+      /var/lib/odoo/addons/<version>/
+      /opt/odoo/custom_addons/
 
 5. Restart the Odoo server.
 
@@ -144,8 +145,9 @@ Install from a Release Package
 
    .. code:: text
 
-   [ODOO_ROOT]/custom_addons/ /var/lib/odoo/addons/<version>/
-   /opt/odoo/custom_addons/
+      [ODOO_ROOT]/custom_addons/
+      /var/lib/odoo/addons/<version>/
+      /opt/odoo/custom_addons/
 
 4. Restart the Odoo server.
 
