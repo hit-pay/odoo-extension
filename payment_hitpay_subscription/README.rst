@@ -131,8 +131,9 @@ Deploy on Odoo.sh
 Install from a Release Package
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-1. Download the latest compatible release package from the HitPay Odoo
-   Extension releases page.
+1. Download the latest compatible release package from the
+   `HitPay Odoo Extension releases page
+   <https://github.com/hit-pay/odoo-extension/releases>`_.
 
 2. Extract the release archive.
 
